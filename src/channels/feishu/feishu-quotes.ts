@@ -48,7 +48,7 @@ export async function hydrateFeishuQuote(options: {
   if (!parent) { setFailure("missing"); return; }
   if (parent.chat_id !== message.conversation.id) { setFailure("chat-mismatch"); return; }
   if (parent.deleted) { setFailure("deleted"); return; }
-  if (!["text", "post", "image", "file"].includes(parent.msg_type ?? "")) { setFailure("unsupported"); return; }
+  if (!["text", "post", "image", "file", "media", "audio"].includes(parent.msg_type ?? "")) { setFailure("unsupported"); return; }
   if (typeof parent.body?.content !== "string") { setFailure("empty"); return; }
   const parsed = parseFeishuMessageContent(parent.msg_type!, parent.body.content);
   let text = parsed.text ?? "";

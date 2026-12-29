@@ -144,3 +144,20 @@ test("a timed-out parent lookup degrades once and ignores a late result", async 
   assert.equal(input.quoteDiagnostics?.fetch, "timeout");
   assert.doesNotMatch(input.quotedMessage?.text ?? "", /原始方案/);
 });
+
+for (const type of ["media", "audio"]) {
+  test(`Feishu downloads quoted ${type} from the parent message`, async (t) => {
+    const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), "feishu-native-"));
+    t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }));
+    const client = new FakeFeishuClient();
+    client.messageGetResponse = { code: 0, data: { items: [
+      parent({ msg_type: type, body: { content: '{"file_key":"native"}' } }),
+    ] } };
+    client.resourceBuffers.set("native", Buffer.from("content"));
+    const input = message();
+    await hydrateFeishuQuote({ client, message: input, authorize: () => true, rootDir });
+    assert.equal(input.attachments?.[0]?.downloadState, "available");
+    assert.equal(client.messageResourceGetPayloads[0]?.path.message_id, "om_parent");
+    assert.equal(client.messageResourceGetPayloads[0]?.params.type, "file");
+  });
+}

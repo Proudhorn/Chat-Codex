@@ -72,6 +72,10 @@ export interface ParsedFeishuMessageContent {
   attachments: ChannelAttachment[];
 }
 
+function isFileResource(type: string): boolean {
+  return type === "file" || type === "media" || type === "audio";
+}
+
 export function parseFeishuMessageContent(messageType: string, content: string): ParsedFeishuMessageContent {
   if (messageType === "text") {
     return {
@@ -92,7 +96,7 @@ export function parseFeishuMessageContent(messageType: string, content: string):
       })] : [],
     };
   }
-  if (messageType === "file") {
+  if (isFileResource(messageType)) {
     const fileKey = stringField(parsed, "file_key");
     return {
       attachments: fileKey ? [feishuAttachment({
@@ -100,7 +104,8 @@ export function parseFeishuMessageContent(messageType: string, content: string):
         type: "file",
         fileKey,
         resourceType: "file",
-        name: firstStringField(parsed, "file_name", "name"),
+        name: firstStringField(parsed, "file_name", "name")
+          ?? (messageType === "media" ? "video.mp4" : messageType === "audio" ? "voice.opus" : undefined),
         sizeBytes: numberField(parsed, "file_size") ?? numberField(parsed, "size"),
         rawContent: parsed,
       })] : [],
@@ -198,7 +203,7 @@ function attachReplyReference(message: ChannelMessage, parentId?: string): void 
 }
 
 function isSupportedFeishuMessageType(messageType: string): boolean {
-  return messageType === "text" || messageType === "image" || messageType === "file" || messageType === "post";
+  return messageType === "text" || messageType === "image" || isFileResource(messageType) || messageType === "post";
 }
 
 function parseFeishuContentJson(content: string): unknown {

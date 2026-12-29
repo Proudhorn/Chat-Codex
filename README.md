@@ -1,5 +1,7 @@
 <h1 align="center">Chat-Codex</h1>
 
+**本 fork 支持飞书原生视频、语音和引用附件。** [查看变更和使用说明](FEISHU-CHANGES.md)
+
 <p align="center">
 在微信私聊、飞书私聊和飞书群聊里使用本机 Codex。
 </p>

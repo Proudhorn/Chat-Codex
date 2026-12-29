@@ -265,7 +265,7 @@ test("feishuEventToChannelMessage skips unsupported or unsafe events", () => {
   }), baseOptions), { ok: false, reason: "unsupported_chat_type" });
 
   assert.deepEqual(feishuEventToChannelMessage(sampleFeishuTextEvent({
-    message: { message_type: "audio" },
+    message: { message_type: "interactive" },
   }), baseOptions), { ok: false, reason: "unsupported_message_type" });
 
   assert.deepEqual(feishuEventToChannelMessage(sampleFeishuTextEvent({
@@ -367,3 +367,18 @@ test("buildFeishuPostContent wraps markdown text in Feishu post content", () => 
 
   assert.deepEqual(content.zh_cn.content, [[{ tag: "md", text: "**状态**\n完成" }]]);
 });
+
+for (const [type, name] of [["media", "video.mp4"], ["audio", "voice.opus"]] as const) {
+  test(`Feishu accepts native ${type} as a file and requires file_key`, () => {
+    const result = feishuEventToChannelMessage(sampleFeishuTextEvent({
+      message: { message_type: type, content: '{"file_key":"key","image_key":"cover"}' },
+    }), { channelId: "feishu", accountId: "work", now: Date.now() });
+    assert.ok(result.ok);
+    const file = result.message.attachments?.[0];
+    assert.equal(file?.type, "file");
+    assert.equal(file?.id, "key");
+    assert.equal(file?.name, name);
+    assert.deepEqual(parseFeishuMessageContent(type, '{}').attachments, []);
+    assert.equal(parseFeishuMessageContent(type, '{"file_key":"key","file_name":"original.mov"}').attachments[0]?.name, "original.mov");
+  });
+}
